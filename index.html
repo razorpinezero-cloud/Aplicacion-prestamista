@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<link rel="manifest" href="manifest.json">
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2c3e50">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Préstamos App</title>
+<style>
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; padding: 12px; background: #eef2f5; color: #333; }
+  h1 { font-size: 20px; text-align: center; color: #2c3e50; margin: 8px 0 15px; }
+  .card { background: #fff; padding: 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 15px; }
+  .resumen-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; }
+  .res-box { background: #fff; padding: 10px 6px; border-radius: 10px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.07); border-top: 4px solid #2980b9; }
+  .res-box.gan { border-top-color: #27ae60; }
+  .res-box.tot { border-top-color: #8e44ad; }
+  .res-lbl { font-size: 11px; color: #666; font-weight: 700; display: block; margin-bottom: 4px; }
+  .res-val { font-size: 14px; font-weight: 800; color: #2c3e50; word-break: break-word; }
+  .res-box.gan .res-val { color: #27ae60; }
+  .res-box.tot .res-val { color: #8e44ad; }
+  .row { display: flex; gap: 10px; margin-bottom: 10px; }
+  .col { flex: 1; }
+  label { display: block; font-size: 12px; font-weight: 700; color: #555; margin-bottom: 4px; }
+  input { width: 100%; padding: 12px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; background: #fafafa; }
+  input:focus { border-color: #2980b9; outline: none; background: #fff; }
+  button { width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .btn-add { background: #27ae60; color: #fff; margin-top: 5px; }
+  .backup-bar { display: flex; gap: 10px; margin-bottom: 15px; }
+  .btn-sec { background: #34495e; color: #fff; padding: 10px; font-size: 13px; }
+  .p-card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.08); border: 2px solid #d6eaf8; border-left: 6px solid #2980b9; transition: all .2s; }
+  .p-card.vencida { background: #fdecea; border-color: #f5b7b1; border-left-color: #c0392b; }
+  .p-card.fin { background: #eafaf1; border-color: #a9dfbf; border-left-color: #27ae60; }
+  .p-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid rgba(0,0,0,.08); padding-bottom: 6px; gap: 6px; }
+  .p-name { font-size: 17px; font-weight: 700; color: #2c3e50; }
+  .num-tag { background: #2c3e50; color: #fff; padding: 2px 7px; border-radius: 6px; font-size: 13px; margin-right: 6px; }
+  .p-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 13px; margin-bottom: 10px; }
+  .p-grid span { color: #555; }
+  .atraso-box { background: #c0392b; color: #fff; padding: 7px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; text-align: center; margin-bottom: 10px; }
+  .p-actions { display: flex; gap: 6px; }
+  .btn-pay { background: #f39c12; color: #fff; padding: 10px 6px; font-size: 13px; flex: 2; }
+  .btn-check { background: #27ae60; color: #fff; padding: 10px 6px; font-size: 13px; flex: 2; }
+  .btn-del { background: #e74c3c; color: #fff; padding: 10px 6px; font-size: 13px; flex: 1; }
+  .badge { padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .b-red { background: #c0392b; color: #fff; }
+  .b-blue { background: #d6eaf8; color: #2980b9; }
+  .b-green { background: #27ae60; color: #fff; }
+</style>
+</head>
+<body>
+<h1>📱 Control de Préstamos</h1>
+<div class="resumen-grid">
+  <div class="res-box"><span class="res-lbl">Capital Prestado</span><span class="res-val" id="resCapital">$0</span></div>
+  <div class="res-box gan"><span class="res-lbl">Ganancia (Int.)</span><span class="res-val" id="resGanancia">$0</span></div>
+  <div class="res-box tot"><span class="res-lbl">Total (Cap+Int)</span><span class="res-val" id="resTotal">$0</span></div>
+</div>
+<div class="card">
+  <div class="row">
+    <div class="col"><label>Cliente</label><input type="text" id="nombre" placeholder="Nombre"></div>
+    <div class="col"><label>Monto ($)</label><input type="text" inputmode="numeric" id="monto" placeholder="100.000" oninput="formatearInput(this);calcular()"></div>
+  </div>
+  <div class="row">
+    <div class="col"><label>Cuotas</label><input type="number" inputmode="numeric" id="cuotas" placeholder="6" oninput="calcular()"></div>
+    <div class="col"><label>Interés (%)</label><input type="number" inputmode="numeric" id="interes" placeholder="20" oninput="calcular()"></div>
+    <div class="col"><label>Valor Cuota</label><input type="text" id="valorCuota" readonly style="background:#eee"></div>
+  </div>
+  <div class="row">
+    <div class="col"><label>Inicio</label><input type="date" id="fecha"></div>
+    <div class="col"><label>Cada (días)</label><input type="number" inputmode="numeric" id="frecuencia" value="30"></div>
+    <div class="col"><label>Mora/día ($)</label><input type="text" inputmode="numeric" id="moraDia" value="0" placeholder="1.000" oninput="formatearInput(this)"></div>
+  </div>
+  <div class="row">
+    <div class="col"><label>Monto Ya Pagado ($)</label><input type="text" inputmode="numeric" id="pagado" value="0" oninput="formatearInput(this)"></div>
+  </div>
+  <button class="btn-add" onclick="agregarPrestamo()">+ Guardar Préstamo</button>
+</div>
+<div class="backup-bar">
+  <button class="btn-sec" onclick="exportarRespaldo()">📤 Guardar / Compartir (<span id="cantClientes">0</span>)</button>
+  <button class="btn-sec" onclick="importarRespaldo()">📥 Cargar Copia</button>
+</div>
+<div id="listaPrestamos"></div>
+<script>
+let prestamos = JSON.parse(localStorage.getItem('mis_prestamos_app')) || [];
+document.getElementById('fecha').valueAsDate = new Date();
+renderizar();
+
+function guardarLocal() { localStorage.setItem('mis_prestamos_app', JSON.stringify(prestamos)); }
+function fmt(n) { return Math.round(n).toLocaleString('es-AR'); }
+function leerNum(id) { return parseFloat(document.getElementById(id).value.replace(/\./g, '').replace(',', '.')) || 0; }
+function formatearInput(el) { let v = el.value.replace(/\D/g, ''); el.value = v ? parseInt(v, 10).toLocaleString('es-AR') : ''; }
+
+function calcular() {
+  const m = leerNum('monto'), c = parseInt(document.getElementById('cuotas').value) || 1, i = parseFloat(document.getElementById('interes').value) || 0;
+  document.getElementById('valorCuota').value = m > 0 ? fmt((m + m * (i / 100)) / c) : '';
+}
+
+function agregarPrestamo() {
+  const nombre = document.getElementById('nombre').value.trim(), monto = leerNum('monto'), cuotas = parseInt(document.getElementById('cuotas').value),
+        interes = parseFloat(document.getElementById('interes').value) || 0, fecha = document.getElementById('fecha').value,
+        frecuencia = parseInt(document.getElementById('frecuencia').value) || 30, moraDia = leerNum('moraDia'), pagado = leerNum('pagado');
+  if (!nombre || !monto || !cuotas || !fecha) return alert("Completá nombre, monto, cuotas y fecha.");
+  const total = monto + (monto * (interes / 100)), valorCuota = total / cuotas;
+  prestamos.unshift({ id: Date.now(), nombre, monto, cuotas, interes, total, valorCuota, fecha, frecuencia, moraDia, pagado });
+  guardarLocal();
+  ['nombre', 'monto', 'cuotas', 'interes', 'valorCuota'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('frecuencia').value = '30'; document.getElementById('moraDia').value = '0'; document.getElementById('pagado').value = '0';
+  renderizar();
+}
+
+function infoProxima(p) {
+  const saldoBase = Math.max(0, p.total - p.pagado);
+  if (saldoBase <= 0.5) return { badge: '<span class="badge b-green">✅ PAGADO</span>', cls: 'fin', atrasoHtml: '', pagado: true, recargo: 0, saldoTotal: 0 };
+  const cCub = Math.floor((p.pagado + 0.5) / p.valorCuota), numProx = Math.min(cCub + 1, p.cuotas), dias = numProx * (p.frecuencia || 30);
+  const [a, m, d] = p.fecha.split('-').map(Number), fProx = new Date(a, m - 1, d);
+  fProx.setDate(fProx.getDate() + dias);
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const fFmt = fProx.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  const diffDias = Math.floor((hoy - fProx) / 86400000), venc = diffDias > 0, recargo = venc ? diffDias * (p.moraDia || 0) : 0, saldoTotal = saldoBase + recargo;
+  return {
+    badge: `<span class="badge ${venc ? 'b-red' : 'b-blue'}">${venc ? 'Vencida' : 'Próx'}: ${fFmt} (${numProx}/${p.cuotas})</span>`,
+    cls: venc ? 'vencida' : '',
+    atrasoHtml: venc ? `<div class="atraso-box">⚠️ ${diffDias} ${diffDias === 1 ? 'día' : 'días'} de atraso${recargo > 0 ? ` (+$${fmt(recargo)} mora)` : ''}</div>` : '',
+    pagado: false, recargo, saldoTotal
+  };
+}
+
+function abonar(id) {
+  const p = prestamos.find(x => x.id === id); if (!p) return;
+  const info = infoProxima(p), sugerido = p.valorCuota + info.recargo;
+  const abono = prompt(`Pago de ${p.nombre}\nTotal sugerido: $${fmt(sugerido)}`, fmt(sugerido));
+  if (abono !== null) {
+    const num = parseFloat(abono.replace(/\./g, '').replace(',', '.'));
+    if (!isNaN(num) && num > 0) { if (info.recargo > 0) p.total += Math.min(num, info.recargo); p.pagado += num; guardarLocal(); renderizar(); }
+  }
+}
+
+function marcarPagado(id) {
+  const p = prestamos.find(x => x.id === id); if (!p) return;
+  const info = infoProxima(p);
+  if (confirm(`¿Marcar el préstamo de ${p.nombre} como PAGADO ($${fmt(info.saldoTotal)})?`)) { p.total += info.recargo; p.pagado = p.total; guardarLocal(); renderizar(); }
+}
+
+function borrar(id) { if (confirm("¿Eliminar este préstamo?")) { prestamos = prestamos.filter(x => x.id !== id); guardarLocal(); renderizar(); } }
+
+function renderizar() {
+  let cap = 0, tot = 0; prestamos.forEach(p => { cap += p.monto; tot += p.total; });
+  document.getElementById('resCapital').textContent = '$' + fmt(cap);
+  document.getElementById('resGanancia').textContent = '$' + fmt(tot - cap);
+  document.getElementById('resTotal').textContent = '$' + fmt(tot);
+  document.getElementById('cantClientes').textContent = prestamos.length;
+  const cont = document.getElementById('listaPrestamos'); cont.innerHTML = '';
+  prestamos.forEach((p, idx) => {
+    const prox = infoProxima(p);
+    cont.innerHTML += `<div class="p-card ${prox.cls}"><div class="p-head"><span class="p-name"><span class="num-tag">#${prestamos.length - idx}</span>${p.nombre}</span>${prox.badge}</div>${prox.atrasoHtml}<div class="p-grid"><div><span>Prestado:</span> $${fmt(p.monto)} (${p.interes}%)</div><div><span>Total:</span> <strong>$${fmt(p.total)}</strong></div><div><span>Cuota:</span> $${fmt(p.valorCuota)} (c/${p.frecuencia || 30}d)</div><div><span>Mora/día:</span> $${fmt(p.moraDia || 0)}</div><div><span>Pagado:</span> <strong style="color:#27ae60">$${fmt(p.pagado)}</strong></div><div><span>Saldo c/mora:</span> <strong style="color:${prox.saldoTotal > 0 ? '#c0392b' : '#27ae60'}">$${fmt(prox.saldoTotal)}</strong></div></div><div class="p-actions">${!prox.pagado ? `<button class="btn-pay" onclick="abonar(${p.id})">+ Pago</button><button class="btn-check" onclick="marcarPagado(${p.id})">✓ PAGADO</button>` : ''}<button class="btn-del" onclick="borrar(${p.id})">Borrar</button></div></div>`;
+  });
+}
+
+async function exportarRespaldo() {
+  const texto = JSON.stringify(prestamos);
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Respaldo Préstamos', text: texto });
+      return;
+    } catch (e) {}
+  }
+  navigator.clipboard.writeText(texto).then(() => {
+    alert("✅ Copia guardada en el portapapeles.\n\nAbrí WhatsApp (tu chat personal) o el Bloc de Notas y dale a 'Pegar' para guardarla.");
+  }).catch(() => {
+    prompt("Copiá este código y guardalo en WhatsApp o Notas:", texto);
+  });
+}
+
+function importarRespaldo() {
+  const texto = prompt("Pegá acá el código de respaldo que guardaste en WhatsApp o Notas:");
+  if (!texto) return;
+  try {
+    const datos = JSON.parse(texto.trim());
+    if (Array.isArray(datos)) {
+      prestamos = datos;
+      guardarLocal();
+      renderizar();
+      alert("✅ Datos restaurados correctamente.");
+    } else { alert("El código pegado no es válido."); }
+  } catch { alert("El código está incompleto o no es válido."); }
+}
+</script>
+</body>
+</html>

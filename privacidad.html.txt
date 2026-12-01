@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Política de Privacidad - Gestor de Cobros</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; line-height: 1.6; color: #333; }
+    h1, h2 { color: #2c3e50; }
+  </style>
+</head>
+<body>
+  <h1>Política de Privacidad</h1>
+  <p><strong>Última actualización:</strong> Diciembre de 2026</p>
+
+  <h2>1. Recopilación y Almacenamiento de Datos</h2>
+  <p>Esta aplicación funciona exclusivamente como una herramienta personal de cálculo y registro de cobros. <strong>No recopilamos, transmitimos ni almacenamos ningún dato personal o financiero en servidores externos.</strong></p>
+  <p>Toda la información que el usuario ingresa (nombres, montos, fechas y pagos) se guarda únicamente en la memoria local del propio dispositivo (<em>localStorage</em>).</p>
+
+  <h2>2. Permisos y Terceros</h2>
+  <p>La aplicación no comparte información con terceros, no utiliza rastreadores publicitarios y no requiere conexión a internet para gestionar los registros guardados.</p>
+
+  <h2>3. Control del Usuario</h2>
+  <p>El usuario tiene control total sobre sus datos y puede exportar, importar o eliminar toda la información almacenada en cualquier momento desde la propia aplicación o borrando los datos de la app en su dispositivo.</p>
+
+  <h2>4. Contacto</h2>
+  <p>Para consultas sobre esta política de privacidad, podés escribir a: <strong>razorpinezero@gmail.com</strong></p>
+</body>
+</html>
